@@ -20,10 +20,11 @@ routines:
   - modules:
       - fingerprint
       - spider
-    #   - sto
   - modules:
-      - archive
+      - l4w_archive
       - l4w_ipspace
+  - modules:
+      - l4w_custom_wordlists
   - modules:
       - portscan
   - modules:
@@ -31,6 +32,6 @@ routines:
   - modules:
       - l4w_dirbscan_general
   - modules:
-      - l4w_visualize_screenshot
+      - l4w_urls_visualize_screenshot
   - modules:
       - summary

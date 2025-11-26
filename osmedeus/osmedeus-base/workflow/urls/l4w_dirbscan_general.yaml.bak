@@ -1,0 +1,42 @@
+name: dirbscan
+desc: Run Dirbscan
+
+report:
+  final:
+    - "{{.Output}}/directory/beautify-quick-{{.Workspace}}.txt"
+
+params:
+  - httpFile: "{{.Output}}/probing/http-{{.Workspace}}.txt"
+  - wordlists: "{{.Data}}/wordlists/content/l4w_general.final.txt"
+  - lines: "20"
+  - ffThreads: '5' # threads for single site
+  - dirbThreads: '5'
+  - dlimit: '50000'
+  - recursion: '0'
+  - commitLength: '500'
+  - chan: '#mics'
+  # - ext: 'asp,aspx,cfm,cgi,css,dll,exe,htm,html,inc,js,jsp,log,php,php5,phtml,pl,sh,shtml,sql,swf,txt,xml,zip,tar,7z,gz'
+  # - ext: ',php,html'
+  - ext: ''
+
+pre_run:
+  - CreateFolder("{{.Output}}/directory")
+
+steps:
+  - required:
+      - "{{.Binaries}}/ffuf"
+    source: "{{.httpFile}}"
+    threads: '{{.dirbThreads}}'
+    commands:
+      - "{{.Binaries}}/ffuf  -t {{.ffThreads}} -recursion-depth {{.recursion}} -e '{{.ext}}' -timeout 15 -mc all -ac -s -fc '429,404,400' -of json -o {{.Output}}/directory/raw-[[._id_]].json -u '[[.line]]/FUZZ' -w {{.wordlists}}:FUZZ > /dev/null 2>&1"
+
+  - scripts:
+      - ExecCmd("cat {{.Output}}/directory/raw-*.json | jq -r '.results[] | [.url, (.status | tostring), (.length | tostring), (.words | tostring), (.lines | tostring), null, .redirectlocation] | join(\",\")' > {{.Output}}/directory/beautify-quick-{{.Workspace}}.csv")
+      # don't remove raw ffuf results
+      # - ExecCmd("rm -rf {{.Output}}/directory/raw-*.json")
+      - ExecCmd("cat {{.Output}}/directory/beautify-quick-{{.Workspace}}.csv | {{.Binaries}}/csvtk cut -f 1,2,3,4,5,7 -I | {{.Binaries}}/csvtk uniq -f 4 -I | {{.Binaries}}/csvtk pretty -I -s ' | ' -W 75 > {{.Output}}/directory/beautify-quick-{{.Workspace}}.txt")
+      - TeleMessByFile("#dirb", "{{.Output}}/directory/beautify-quick-{{.Workspace}}.txt")
+      - Cat("{{.Output}}/directory/beautify-quick-{{.Workspace}}.txt")
+
+post_run:
+  - TotalDirb("{{.Output}}/directory/beautify-quick-{{.Workspace}}.txt")

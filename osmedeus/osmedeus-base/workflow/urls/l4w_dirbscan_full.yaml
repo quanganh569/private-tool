@@ -1,45 +1,58 @@
-name: l4w_dirbscan
-desc: Run Dirbscan with custom ext
+name: dirbscan
+desc: Run Dirbscan
 
 report:
   final:
-    - "{{.Output}}/directory/beautify-{{.Workspace}}.txt"
+    - "{{Output}}/directory/beautify-{{Workspace}}.txt"
 
 params:
-  - httpFile: "{{.Output}}/probing/http-{{.Workspace}}.txt"
-  - wordlists_quickhits: "{{.Data}}/wordlists/content/l4w_general.final.txt"
-  - wordlists: "{{.Data}}/wordlists/content/l4w_ext.final.txt"
-  # - ext: '.txt,.xml,.zip,.tar,.7z,.gz,.htm,.html,.bak,.asp,.aspx,.php,.php5,.cfm,.cgi,.dll,.inc,.js,.jsp,.log,.phtml,.pl,.sh,.shtml,.sql,.swf'
+  - httpFile: "{{Output}}/probe/http-{{Workspace}}.txt"
+  - wordlists_quickhits: "{{Data}}/wordlists/content/l4w_general.final.txt"
+  - wordlists: "{{Data}}/wordlists/content/l4w_ext.final.txt"
+  - customWordlists: "{{Output}}/wordlists/custom.txt"
   - ext: ".js,.php,.py,.rb,.jsp,.cgi,.aspx,.json,.bak,.txt,.html,.phtml,.pcap,.zip,.sql,.gz,.log,.tar,.swp,.yaml,.yml,.config,.log,.cfm,.xml"
-  - lines: "20"
-  - maxtime: "3600" # 2 hours
-  - ffThreads: '20' # threads for single site
-  - dirbThreads: '20'
-  - dlimit: '50000'
   - recursion: '0'
-  - commitLength: '500'
+  - ffThreads: '{{ threads }}' # threads for single site
+  - dirbThreads: '{{ threads / 3 }}'
+  - ffTimeout: "2h"
   - chan: '#mics'
-
+  - defaultUA: "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36"
 
 pre_run:
-  - CreateFolder("{{.Output}}/directory")
+  - CreateFolder("{{Output}}/directory")
 
 steps:
+  # l4w: running on custom wordlists first
   - required:
-      - "{{.Binaries}}/ffuf"
-      - "{{.httpFile}}"
-    source: "{{.httpFile}}"
-    threads: '{{.dirbThreads}}'
+      - "{{Binaries}}/ffuf-mod"
+      - "{{httpFile}}"
+    source: "{{httpFile}}"
+    threads: '{{dirbThreads}}'
+    conditions:
+      - "FileLength('{{customWordlists}}') > 1"
+      - "FileLength('{{customWordlists}}') < 60000"
     commands:
-      - "{{.Binaries}}/ffuf -t {{.ffThreads}} -recursion-depth {{.recursion}} -maxtime {{.maxtime}} -timeout 10 -mc all -ac -s -fc '429,404,400' -of json -o {{.Output}}/directory/raw-[[._id_]]-quickhits.json -u '[[.line]]/FUZZ' -w {{.wordlists_quickhits}}:FUZZ > /dev/null 2>&1"
-      - "{{.Binaries}}/ffuf -t {{.ffThreads}} -recursion-depth {{.recursion}} -maxtime {{.maxtime}} -e '{{.ext}}' -timeout 10 -mc all -ac -s -fc '429,404,400' -of json -o {{.Output}}/directory/raw-[[._id_]].json -u '[[.line]]/FUZZ' -w {{.wordlists}}:FUZZ > /dev/null 2>&1"
+      - "timeout -k 1m {{ffTimeout}} {{Binaries}}/ffuf-mod -t {{ffThreads}} -recursion-depth {{recursion}} -D -e '' -timeout 15 -H '{{defaultUA}}' -get-hash -ac -s -fc '429,404,400' -of json -o {{Output}}/directory/raw-urls-[[._id_]]-custom.json -u '[[.line]]/FUZZ' -w {{customWordlists}}:FUZZ"
 
+  - required:
+      - "{{Binaries}}/ffuf-mod"
+      - "{{httpFile}}"
+    source: "{{httpFile}}"
+    threads: '{{dirbThreads}}'
+    commands:
+      - "timeout -k 1m {{ffTimeout}} {{Binaries}}/ffuf-mod -t {{ffThreads}} -recursion-depth {{recursion}} -D -e '' -timeout 15 -H '{{defaultUA}}' -get-hash -ac -s -fc '429,404,400' -of json -o {{Output}}/directory/raw-urls-[[._id_]]-quickhits.json -u '[[.line]]/FUZZ' -w {{wordlists_quickhits}}:FUZZ"
+      - "timeout -k 1m {{ffTimeout}} {{Binaries}}/ffuf-mod -t {{ffThreads}} -recursion-depth {{recursion}} -D -e '{{ext}}' -timeout 15 -H '{{defaultUA}}' -get-hash -ac -s -fc '429,404,400' -of json -o {{Output}}/directory/raw-urls-[[._id_]]-full.json -u '[[.line]]/FUZZ' -w {{wordlists}}:FUZZ"
   - scripts:
-      - ExecCmd("cat {{.Output}}/directory/raw-*.json | jq -r '.results[] | [.url, (.status | tostring), (.length | tostring), (.words | tostring), (.lines | tostring), null, .redirectlocation] | join(\",\")' > {{.Output}}/directory/beautify-nofilter-{{.Workspace}}.csv")
-      # - ExecCmd("rm -rf {{.Output}}/directory/raw-*.json")
-      - ExecCmd("cat {{.Output}}/directory/beautify-nofilter-{{.Workspace}}.csv | {{.Binaries}}/csvtk cut -f 1,2,3,4,5,7 -I | {{.Binaries}}/csvtk uniq -I | {{.Binaries}}/csvtk pretty -I -s ' | ' -W 75 > {{.Output}}/directory/beautify-{{.Workspace}}.txt")
-      - TeleMessByFile("#dirb", "{{.Output}}/directory/beautify-{{.Workspace}}.txt")
-      - Cat("{{.Output}}/directory/beautify-{{.Workspace}}.txt")
+      - ExecCmd("cat {{Output}}/directory/raw-*.json | jq -r '[.url,(.status|tostring),(.length|tostring),(.words|tostring),(.lines|tostring),.hash,.redirectlocation] | join(\",\")' > {{Output}}/directory/beautify-{{Workspace}}.csv")
+      - ExecCmd("cat {{Output}}/directory/raw-*.json | {{Binaries}}/junique -k 'hash' | jq -r '[.url,(.status|tostring),(.length|tostring),(.words|tostring),(.lines|tostring),.hash,.redirectlocation] | join(\",\")' > {{Output}}/directory/unique-beautify-{{Workspace}}.csv")
+      # - ExecCmd("rm -rf {{Output}}/directory/raw-*.json")
+      - ExecCmd("cat {{Output}}/directory/beautify-{{Workspace}}.csv | {{Binaries}}/csvtk cut -f 1,2,3,4,5,7 -I | {{Binaries}}/csvtk pretty --no-header-row -I -s ' | ' -W 75 > {{Output}}/directory/beautify-{{Workspace}}.txt")
+      - ExecCmd("cat {{Output}}/directory/unique-beautify-{{Workspace}}.csv | {{Binaries}}/csvtk cut -f 1,2,3,4,5,7 -I | {{Binaries}}/csvtk pretty --no-header-row -I -s ' | ' -W 75 > {{Output}}/directory/unique-beautify-{{Workspace}}.txt")
+      - ExecCmd("cat {{Storages}}/paths/{{Workspace}}/paths-{{Workspace}}.csv | {{Binaries}}/csvtk cut -f 1,2,3,4,5,7 -I | {{Binaries}}/csvtk uniq -f 4 -I | {{Binaries}}/csvtk pretty --no-header-row -I -s ' | ' -W 75 > {{Storages}}/paths/{{Workspace}}/beautify-{{Workspace}}.txt")
+      - TeleMessByFile("#dirb", "{{Output}}/directory/unique-beautify-{{Workspace}}.txt")
+      - Cat("{{Output}}/directory/unique-beautify-{{Workspace}}.txt")
+      - "Printf('==> The unfiltered result can be found at: {{Output}}/directory/beautify-{{Workspace}}.txt')"
 
 post_run:
-  - TotalDirb("{{.Output}}/directory/beautify-{{.Workspace}}.txt")
+  - TotalDirb("{{Output}}/directory/beautify-{{Workspace}}.txt")
+  - GenMarkdownReport("{{Data}}/markdown/urls-template.md", "{{Output}}/summary.html")

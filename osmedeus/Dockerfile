@@ -9,7 +9,7 @@ ENV LANG="en_US.UTF-8" \
 #     sed -i 's/security.ubuntu.com/mirror.vietnix.vn/g' /etc/apt/sources.list
 
 RUN apt upgrade && apt update && \
-    apt install -y curl libc6 nano vim time screen openssh-server git
+    apt install -y curl libc6 nano vim time screen openssh-server git unzip
 
 RUN bash -c "$(curl -fsSL https://raw.githubusercontent.com/osmedeus/osmedeus-base/master/install.sh)"
 # RUN apt-get -y autoremove && \
@@ -28,9 +28,9 @@ RUN echo "root:cyberjutsu"|chpasswd
 # copy custom workflows, tools, wordlists
 WORKDIR /root
 COPY ./config.yaml /root/.osmedeus/config.yaml
-COPY ./osmedeus-base/workflow/ osmedeus-base/workflow/
-COPY ./osmedeus-base/data/ osmedeus-base/data/
-COPY ./osmedeus-base/binaries/ osmedeus-base/binaries/
+COPY ./osmedeus-base/workflow/ osmedeus-base/
+COPY ./osmedeus-base/data/ osmedeus-base/
+COPY ./osmedeus-base/binaries/ osmedeus-base/
 
 EXPOSE 8000
 CMD ["/usr/sbin/sshd", "-D"]

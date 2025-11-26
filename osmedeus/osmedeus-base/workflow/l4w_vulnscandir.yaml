@@ -16,7 +16,7 @@ routines:
       - l4w_dirbscan_full
   - flow: 'general'
     modules:
-      - l4w_visualize_screenshot
+      - l4w_urls_visualize_screenshot
   - flow: 'general'
     modules:
       - vulnscan

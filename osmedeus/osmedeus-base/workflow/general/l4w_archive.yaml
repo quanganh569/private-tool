@@ -1,0 +1,56 @@
+name: l4w_archive
+desc: Finding archive URLs
+mtimeout: '2h'
+
+report:
+  final:
+    - "{{Output}}/archive-beautify/archive-beautify/archive-report-{{Workspace}}.html"
+    - "{{Output}}/archive/{{Workspace}}-archive.txt"
+    - "{{Output}}/archive/{{Workspace}}-interesting.txt"
+    - "{{Output}}/archive/{{Workspace}}-alive-archive.txt"
+    - "{{Storages}}/assets/{{Workspace}}/archive-{{Workspace}}.txt"
+    - "{{Storages}}/assets/{{Workspace}}/interesting-{{Workspace}}.txt"
+    - "{{Storages}}/assets/{{Workspace}}/alive-archive-{{Workspace}}.txt"
+
+params:
+  - httpFile: "{{Output}}/probing/http-{{Workspace}}.txt"
+  - archiveTimeout: "1h"
+  - alimit: "10000"
+  - defaultUA: "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4581.0 Safari/537.36"
+  - trufflehogThreads: "{{ threads * 8}}"
+  - httpThreads: "{{ threads * 10}}"
+  - httpResponse: "{{Output}}/http-response/"
+
+# {{Output}} == {{Workspaces}} + {{Workspace}} but strip "/" char
+pre_run:
+  - CreateFolder("{{Output}}/archive")
+  - CreateFolder("{{Storages}}/assets/{{Workspace}}")
+  - CreateFolder("{{Output}}/archive-beautify")
+
+steps:
+  - required:
+      - "{{httpFile}}"
+    commands:
+      - "cat {{httpFile}} | {{Binaries}}/unfurl format %d | sort -u > {{Output}}/archive/{{Workspace}}-domain.txt"
+
+  - required:
+      - "{{Binaries}}/ourl"
+      - "{{Binaries}}/durl"
+    commands:
+      - "timeout -k 1m {{archiveTimeout}} {{Binaries}}/ourl -subs -p {{Target}} | {{Binaries}}/durl | shuf -n {{alimit}} >> {{Output}}/archive/{{Workspace}}-archive.txt"
+      - "timeout -k 1m {{archiveTimeout}} {{Binaries}}/github-endpoints -raw -e -all -d {{Target}} -o {{Output}}/archive/raw-{{Workspace}}-archive.txt | {{Binaries}}/durl | shuf -n {{alimit}} >> {{Output}}/archive/{{Workspace}}-archive.txt"
+      - "timeout -k 1m {{archiveTimeout}} {{Binaries}}/gau --o {{Output}}/archive/{{Workspace}}-archive.txt {{Target}}"
+    scripts:
+      - "SortU('{{Output}}/archive/{{Workspace}}-archive.txt')"
+  
+  # if the archive file is empty, we will use the gau tool to find the archive
+  - conditions:
+    - "FolderLength('{{httpResponse}}') > 1"
+    - "FileLength('{{Output}}/archive/{{Workspace}}-archive.txt') > 1"
+    scripts:
+      - ExecCmd("cat {{Output}}/archive/{{Workspace}}-archive.txt | {{Binaries}}/httpx -silent -nf -no-color -t {{httpThreads}} -H '{{defaultUA}}' --store-response-dir {{httpResponse}} ")
+      
+
+post_run:
+  - TotalArchive('{{Output}}/archive/{{Workspace}}-archive.txt')
+  - PushFolder("{{Storages}}/assets/")

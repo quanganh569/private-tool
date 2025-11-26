@@ -50,10 +50,10 @@ mkdir $HOME/.go-earlybird
 cp -R $TMP_DIST/earlybird/config/* $HOME/.go-earlybird
 
 install_banner "Semgrep"
-python3 -m pip install semgrep --break-system-packages
+python3 -m pip install semgrep 
 
 install_banner "python3 requirements"
-pip3 install tabulate --break-system-packages
+pip3 install tabulate 
 
 install_banner "sqlmap"
 apt install -y sqlmap
@@ -68,14 +68,14 @@ download $TMP_DIST/waybackurls.tgz https://github.com/tomnomnom/waybackurls/rele
 extractGz $TMP_DIST/waybackurls.tgz
 
 install_banner "uro"
-pip3 install uro --break-system-packages
+pip3 install uro 
 ln -s `which uro` $BINARIES_PATH/uro
 
 install_banner "recollapse"
 cd /root/setup
 git clone https://github.com/0xacb/recollapse
 cd recollapse
-pip3 install --user --upgrade -r requirements.txt --break-system-packages
+pip3 install --user --upgrade -r requirements.txt 
 cp ./recollapse $BINARIES_PATH/recollapse
 
 chmod +x -R $BINARIES_PATH

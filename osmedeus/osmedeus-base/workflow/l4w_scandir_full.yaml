@@ -5,18 +5,18 @@ validator: url-file
 
 usage: |
     # Normal
-    osmedeus scan -f l4w_scandir_full -t urls.txt -w target.com
-    # Change the wordlists
-    osmedeus scan -f l4w_scandir_full -t cidr_file.txt -p 'wordlists={{.Data}}/wordlists/content/medium.txt' -w target.com
+    osmedeus scan -f l4w_scandir_full -t urls.txt
 
 routines:
   - modules:
-      - probe
+      - http-probing
+  - modules:
+      - spider
   - modules:
       - l4w_dirbscan_full
   - flow: 'general'
     modules:
-      - l4w_visualize_screenshot
+      - l4w_urls_visualize_screenshot
   # push final result again
   - modules:
       - summary

@@ -1,18 +1,21 @@
 name: l4w scanning dir (general/quick scan)
 desc: Scaning dir with BOOM special path
 type: urls
+validator: url-file
 
 usage: |
     # Normal
-    osmedeus scan -f l4w_scandir_general -t urls.txt -w target.com
+    osmedeus scan -f l4w_scandir_general -t urls.txt
 
 routines:
   - modules:
-      - probe
+      - http-probing
+  - modules:
+      - spider
   - modules:
       - l4w_dirbscan_general
   - flow: 'general'
     modules:
-      - l4w_visualize_screenshot
+      - l4w_urls_visualize_screenshot
   - modules:
       - summary

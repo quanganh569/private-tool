@@ -31,3 +31,8 @@ https://localhost:8000/ui/
 # User/Pass
 osmedeus/cyberjutsu
 ```
+# Troublshoot
+
+## 1. Exit status 137 (out of memory) khi chạy AMASS
+
+Vì `amass` đòi hỏi RAM nhiều khi phải chạy với wordlist lớn. Nên cách workaround tạm thời là ta sẽ tăng SWAP RAM của máy lên 2-4GB. Các bạn vui lòng làm theo hướng dẫn này: https://www.digitalocean.com/community/tutorials/how-to-add-swap-space-on-ubuntu-20-04

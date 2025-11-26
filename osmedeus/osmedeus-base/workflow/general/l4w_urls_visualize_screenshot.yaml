@@ -1,0 +1,52 @@
+name: l4w visualize and screenshot them
+desc: Screenshot based on result of l4w visualize
+
+report:
+  final:
+    - "{{Output}}/visualize/{{Workspace}}-aquatone/visualize-{{Workspace}}.html"
+    - "{{Output}}/visualize/goverview/report.html"
+    - "{{Output}}/visualize/final-visualize-raw.txt"
+    - "{{Output}}/visualize/final-visualize"
+
+params:
+  - httpResultFile: "{{Output}}/directory/beautify-*.txt"
+  - visualizeRawFile: "{{Output}}/visualize/final-visualize-raw.txt"
+  - screenThreads: "{{ threads / 2}}"
+
+# {{Output}} == {{Workspaces}} + {{Workspace}} but strip "/" char
+pre_run:
+  - CreateFolder("{{Output}}/visualize")
+  - CreateFolder("{{Output}}/visualize/amass_viz")
+
+steps:
+  - required:
+      - "{{Binaries}}/l4w_visualize_beautify.py"
+    commands: 
+      - "{{Binaries}}/l4w_visualize_beautify.py {{httpResultFile}} --output {{visualizeRawFile}} > {{Output}}/visualize/final-visualize"
+  #   # append portscan result to final raw too, then let aquatone screenshot index page
+  - scripts:
+    - Append("{{visualizeRawFile}}", "{{Output}}/portscan/{{Workspace}}-http.txt")
+    - SortU("{{visualizeRawFile}}")
+
+  - required:
+      - "{{Binaries}}/aquatone"
+      - "{{visualizeRawFile}}"
+    commands: 
+      - "cat {{visualizeRawFile}} | {{Binaries}}/aquatone -threads {{screenThreads}} -out {{Output}}/visualize/{{Workspace}}-aquatone > /dev/null 2>&1"
+      
+  - commands:
+      - "mv {{Output}}/visualize/{{Workspace}}-aquatone/aquatone_report.html {{Output}}/visualize/{{Workspace}}-aquatone/visualize-{{Workspace}}.html"
+      - "ls {{Output}}/visualize/{{Workspace}}-aquatone/screenshots/ > {{Output}}/visualize/number-of-screenshot.txt"
+
+  - required:
+      - "{{Binaries}}/amass"
+    commands:
+      - "timeout -k 1m {{Binaries}}/amass viz -d3 -o {{Output}}/visualize/amass_viz/ -d {{Target}} > /dev/null 2>&1"
+
+  # do screenshot with goverview
+  # - scripts:
+  #     - ExecCmd("cat {{Output}}/visualize/final-visualize-raw.txt | {{Binaries}}/goverview screen -c 5 --json -o {{Output}}/visualize/goverview/")
+  #     - ExecCmd("{{Binaries}}/goverview report -o {{Output}}/visualize/goverview/ --report report.html")
+
+post_run:
+  - TotalScreenShot('{{Output}}/visualize/number-of-screenshot.txt')

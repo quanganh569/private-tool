@@ -1,0 +1,35 @@
+name: l4w_custom_wordlists
+desc: Custom wordlist from http response, archive, linkfinding
+
+report:
+  final:
+    - "{{Output}}/wordlists/custom.txt"
+
+params:
+  - httpResponsePath: "{{Output}}/http-response/response/"
+  - archivePath: "{{Output}}/archive/"
+  - linkfindingPath: "{{Output}}/linkfinding/"
+  - outputWordList: "{{Output}}/wordlists/custom.txt"
+  - spiderTimeout: "2h"
+  - spiderThreads: "{{ threads }}"
+  - spiderThreadHeadless: "{{ threads / 3 }}"
+  - spiderPrallel: "{{ threads / 2 }}"
+  - spiderDepth: "3"
+  - crawlingTime: "1000"
+  - skipSpidering: "false"
+  - defaultUA: "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4581.0 Safari/537.36"
+  - httpThreads: "{{ threads * 10}}"
+
+pre_run:
+  - CreateFolder("{{Output}}/wordlists")
+
+steps:
+  - required:
+      - "{{Binaries}}/l4w_extract_wordlist.py"
+    commands: 
+      - "{{Binaries}}/l4w_extract_wordlist.py http {{httpResponsePath}} >> {{outputWordList}}"
+      - "{{Binaries}}/l4w_extract_wordlist.py archive {{archivePath}} >> {{outputWordList}}"
+      - "{{Binaries}}/l4w_extract_wordlist.py linkfinding {{linkfindingPath}} >> {{outputWordList}}"
+  #   # append portscan result to final raw too, then let aquatone screenshot index page
+  - scripts:
+    - SortU("{{outputWordList}}")
