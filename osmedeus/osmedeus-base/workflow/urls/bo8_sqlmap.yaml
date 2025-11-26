@@ -1,0 +1,41 @@
+name: sqlmap
+desc: Run sqlmap scan with HTTP data
+
+report:
+  final:
+    - "{{.Output}}/linkfinding/sqlurls-{{.Workspace}}.txt"
+    - "{{.Output}}/vuln/sqlmap/{{.Workspace}}-sqlmap.csv"
+
+params:
+  - archiveFile: "{{.Output}}/archive/{{.Workspace}}-archive.txt"
+  - linkFile: "{{.Output}}/linkfinding/links-{{.Workspace}}.txt"
+  - sqlurlsFile: "{{.Output}}/linkfinding/sqlurls-{{.Workspace}}.txt"
+  - sqlResultFile: "{{.Output}}/vuln/sqlmap/{{.Workspace}}-sqlmap.csv"
+  - sqlmap: "true"
+  - sqlmapTimeout: "8h"
+  - sqlmapLevel: "5"
+  - sqlmapScope: "target.com"
+  - sqlmapTechnique: "BET"
+  - sqlmapSkip: "cookie,referer,host"
+  - out: "{{.Output}}/vuln"
+
+pre_run:
+  - CreateFolder("{{.Output}}/vuln/sqlmap")
+  - CreateFolder("{{.Output}}/vuln/raw/sqlmap")
+  - ExecCmd("touch {{.sqlResultFile}}")
+
+steps:
+  # clean up urls
+  - scripts:
+      - ExecCmd("cat {{.linkFile}} | grep '?' | uro | anew {{.sqlurlsFile}}")
+      - ExecCmd("cat {{.archiveFile}} | grep '?' | uro | anew {{.sqlurlsFile}}")
+
+  # sqlmap scan
+  - required:
+      - "{{.Binaries}}/sqlmap"
+    conditions:
+      - '"{{.sqlmap}}" == "true"'
+    commands:
+      - |
+        {{.Binaries}}/sqlmap --batch --level {{.sqlmapLevel}} --technique={{.sqlmapTechnique}} --skip="{{.sqlmapSkip}}" --parse-errors  --random-agent --output-dir={{.Output}}/vuln/sqlmap --scope="{{.sqlmapScope}}" -m {{.sqlurlsFile}} --results-file {{.sqlResultFile}} | tee {{.Output}}/vuln/raw/sqlmap/{{.Workspace}}-sqlmap.txt
+      

@@ -1,0 +1,52 @@
+name: bo8_spider
+desc: Custom Crawling links in http site
+
+report:
+  final:
+    - "{{.Output}}/linkfinding/links-{{.Workspace}}.txt"
+    
+params:
+  - httpFile: "{{.Output}}/probing/http-{{.Workspace}}.txt"
+  - linkFile: "{{.Output}}/linkfinding/links-{{.Workspace}}.txt"
+  - spiderTimeout: "1h"
+  - spiderThreads: "10"
+  - spiderPrallel: "20"
+  - crawlingTime: "30"
+  - authHeader: null
+  - spiderFilterExtension: "css,woff,woff2,eot,ttf,tiff,tif"
+  - spiderOutScope: "logout" # avoid logout, maybe terminate session
+
+pre_run:
+  - CreateFolder("{{.Output}}/linkfinding")
+
+steps:
+  - required:
+      - "{{.Binaries}}/katana"
+      - "{{.httpFile}}"
+    conditions:
+      - '"{{.authHeader}}"'
+    source: "{{.httpFile}}"
+    threads: '{{.spiderPrallel}}'
+    # authenticate crawl
+    commands:
+      - timeout -k 1m {{.spiderTimeout}} {{.Binaries}}/katana -c {{.spiderThreads}} -jc -ct {{.crawlingTime}} -H "{{.authHeader}}" -cos {{.spiderOutScope}} -ef {{.spiderFilterExtension}} -kf all -aff -u [[.line]] | anew {{.linkFile}}
+      - timeout -k 1m {{.spiderTimeout}} {{.Binaries}}/katana -c {{.spiderThreads}} -jc -ct {{.crawlingTime}} -cos {{.spiderOutScope}} -ef {{.spiderFilterExtension}} -kf all -aff -H "{{.authHeader}}" -headless --no-sandbox -u [[.line]] | anew {{.linkFile}}
+
+    # un-authenticate crawl
+  - conditions:
+      - '"{{.authHeader}}" == ""'
+    source: "{{.httpFile}}"
+    commands:
+      - timeout -k 1m {{.spiderTimeout}} {{.Binaries}}/katana -c {{.spiderThreads}} -jc -ct {{.crawlingTime}} -cos {{.spiderOutScope}} -ef {{.spiderFilterExtension}} -kf all -aff -u [[.line]] | anew {{.linkFile}}
+      - timeout -k 1m {{.spiderTimeout}} {{.Binaries}}/katana -c {{.spiderThreads}} -jc -ct {{.crawlingTime}} -cos {{.spiderOutScope}} -ef {{.spiderFilterExtension}} -kf all -aff -headless --no-sandbox -u [[.line]] | anew {{.linkFile}}
+
+
+  - scripts:
+      - SortU("{{.linkFile}}")
+
+  # Print the file if there is not too much data
+  - conditions:
+      - "FileLength('{{.linkFile}}') < 10000"
+    scripts:
+      - Cat("{{.linkFile}}")
+

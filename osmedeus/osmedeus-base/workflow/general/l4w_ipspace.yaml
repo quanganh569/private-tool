@@ -1,0 +1,35 @@
+name: ipspace
+desc: Discovery IP Space of the target
+
+report:
+  final:
+    - "{{.Output}}/ipspace/{{.Workspace}}-ip.txt"
+    - "{{.Output}}/ipspace/{{.Workspace}}-range.txt"
+    - "{{.Workspace}}-ipspace-summary.txt"
+    - "{{.Output}}/ipspace/{{.Workspace}}-noncdn.txt"
+    - "{{.Output}}/ipspace/{{.Workspace}}-related.txt"
+    - "{{.Storages}}/summary/{{.Workspace}}/ipspace-{{.Workspace}}.txt"
+
+params:
+  - ipTimeout: '2h'
+  - ipFile: '{{.Output}}/ipspace/{{.Workspace}}-ip.txt'
+pre_run:
+  - CreateFolder("{{.Output}}/ipspace")
+
+steps:
+  # strip CDN IP first
+  - required:
+      - "{{.ipFile}}"
+      - "{{.Binaries}}/cdnstrip"
+    timeout: '{{.ipTimeout}}'
+    commands:
+      - "cat {{.ipFile}} > {{.Output}}/ipspace/{{.Workspace}}-noncdn.txt" # Fix... cdnstrip is badtrip
+
+  # in case strip CDN fail
+  - conditions:
+      - "FileLength('{{.Output}}/ipspace/{{.Workspace}}-noncdn.txt') <= 0"
+    commands:
+      - "cp {{.ipFile}} {{.Output}}/ipspace/{{.Workspace}}-noncdn.txt"
+
+post_run:
+  - PushFolder("{{.Storages}}/summary/")

@@ -1,0 +1,36 @@
+name: general custom without vulnscan, dirb
+desc: l4w custom general workflow
+type: general
+validator: domain
+
+usage: |
+    # Normal
+    osmedeus scan -f l4w_general -t target.com
+
+# Should then run:
+# osmedeus scan -f l4w_scandir_general -t ./urls.txt --debug
+# or with extra extension:
+# osmedeus scan -f l4w_scandir_full -t ./urls.txt --debug
+
+routines:
+  - modules:
+      - l4w_subdomain
+  - modules:
+      - l4w_probing
+  - modules:
+      - fingerprint
+      - spider
+    #   - sto
+  - modules:
+      - archive
+      - l4w_ipspace
+  - modules:
+      - portscan
+  - modules:
+      - port-fingerprint
+  - modules:
+      - l4w_dirbscan_general
+  - modules:
+      - l4w_visualize_screenshot
+  - modules:
+      - summary

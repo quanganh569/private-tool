@@ -1,0 +1,10 @@
+{
+    "name": "nodeapp",
+    "version": "0.0.0",
+    "private": true,
+    "dependencies": {
+        "axios": "^0.27.2",
+        "express": "^4.17.3",
+        "morgan": "^1.10.0"
+    }
+}

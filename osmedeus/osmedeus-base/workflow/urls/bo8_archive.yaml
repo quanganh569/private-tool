@@ -1,0 +1,21 @@
+name: bo8_archive
+desc: Find archive URL
+
+report:
+  final:
+    - "{{.Output}}/archive/{{.Workspace}}-archive.txt"
+
+params:
+  - httpFile: "{{.Output}}/probing/http-{{.Workspace}}.txt"
+  - archiveFile: "{{.Output}}/archive/{{.Workspace}}-archive.txt"
+  - waybackurlsTimeout: "15m"
+
+pre_run:
+  - CreateFolder("{{.Output}}/archive")
+
+steps:
+  - required:
+      - "{{.Binaries}}/waybackurls"
+      - "{{.httpFile}}"
+    commands:
+      - cat "{{.httpFile}}" | timeout -k 1m {{.waybackurlsTimeout}} {{.Binaries}}/waybackurls | anew {{.archiveFile}}

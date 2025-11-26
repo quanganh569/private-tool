@@ -1,0 +1,15 @@
+version: '3'
+services:
+    level1:
+        container_name: regex-level1
+        build: ./.
+        # volumes:
+        #     - notused:/usr/src/app/node_modules
+        #     - ./src/routes/sendSecret.js:/usr/src/app/routes/sendSecret.js
+        command: ["bash", "-c", "nodemon -L --inspect=0.0.0.0:4000 app.js"]
+        ports:
+            - "12001:8080"
+            - "4101:4000" # FOR DEBUG
+
+volumes:
+    notused:

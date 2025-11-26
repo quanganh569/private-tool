@@ -1,0 +1,89 @@
+cdn:
+    cdn_aws_access_key: CDN_AWS_ACCESS_KEY
+    cdn_aws_region: ap-southeast-1
+    cdn_aws_secret_key: CDN_AWS_SECRET_KEY
+    cdn_s3_bucket: CDN_S3_BUCKET
+client:
+    dest: http://127.0.0.1:8000
+    jwt: ""
+    password: cyberjutsu # Change passwd here
+    username: osmedeus
+database:
+    db_host: 127.0.0.1
+    db_name: osm-core
+    db_pass: DB_PASS
+    db_path: /root/.osmedeus/sqlite.db
+    db_port: "3306"
+    db_type: sqlite
+    db_user: root
+environments:
+    backups: /root/.osmedeus/backups
+    binaries: /root/osmedeus-base/binaries
+    cloud_config: /root/osmedeus-base/cloud
+    data: /root/osmedeus-base/data
+    instances: /root/.osmedeus/instances
+    provider_config: /root/.osmedeus/provider
+    storages: /root/.osmedeus/storages
+    workflows: /root/osmedeus-base/workflow
+    workspaces: /root/workspaces-osmedeus
+git:
+    api: GITLAB_API_TOKEN
+    base_url: https://gitlab.com
+    default_tag: osmd
+    default_uid: "3537075"
+    default_user: j3ssie
+    destorage: ~/.osmedeus/destorage
+    group: GITLAB_GROUP
+    password: GITLAB_PASS
+    prefix_name: deosm
+    username: GITLAB_USER
+mics:
+    docs: https://docs.osmedeus.org
+notification:
+    client_name: CLIENT_NAME
+    slack_diff_channel: SLACK_DIFF_CHANNEL
+    slack_report_channel: SLACK_REPORT_CHANNEL
+    slack_status_channel: SLACK_STATUS_CHANNEL
+    slack_webhook: SLACK_WEBHOOK
+    telegram_channel: TELEGRAM_CHANNEL
+    telegram_dirb_channel: TELEGRAM_DIRB_CHANNEL
+    telegram_mics_channel: TELEGRAM_MICS_CHANNEL
+    telegram_report_channel: TELEGRAM_REPORT_CHANNEL
+    telegram_sensitive_channel: TELEGRAM_SENSITIVE_CHANNEL
+    telegram_status_channel: TELEGRAM_STATUS_CHANNEL
+server:
+    bind: 0.0.0.0:8000
+    cert_file: /root/.osmedeus/server/ssl/cert.pem
+    cors: '*'
+    key_file: /root/.osmedeus/server/ssl/key.pem
+    master_pass: ""
+    prefix: 98599b69b909480f848
+    secret: e9356be5c8e098599b69b909480f8488
+    ui: /root/.osmedeus/server/ui
+storages:
+    assets_repo: ASSETS_REPO
+    assets_storage: ~/.osmedeus/storages/assets
+    http_repo: HTTP_REPO
+    http_storage: ~/.osmedeus/storages/http
+    mics_repo: MICS_REPO
+    mics_storage: ~/.osmedeus/storages/mics
+    paths_repo: PATHS_REPO
+    paths_storage: ~/.osmedeus/storages/paths
+    ports_repo: PORTS_REPO
+    ports_storage: ~/.osmedeus/storages/ports
+    secret_key: SECRET_KEY
+    subdomain_repo: SUBDOMAIN_REPO
+    subdomain_storage: ~/.osmedeus/storages/subdomain
+    summary_repo: SUMMARY_REPO
+    summary_storage: ~/.osmedeus/storages/summary
+    vuln_repo: VULN_REPO
+    vuln_storage: ~/.osmedeus/storages/vuln
+tactic:
+    aggressive: 32
+    default: 8
+    gently: 8
+tokens:
+    github: GITHUB_API_KEY
+    gitlab: GITLAB_API_TOKEN
+    slack: SLACK_API_TOKEN
+    telegram: TELEGRAM_API_TOKEN

@@ -1,0 +1,15 @@
+version: "3.6"
+services:
+    osmedeus:
+        container_name: osmedeus
+        build: ./osmedeus
+        restart: unless-stopped
+        ports:
+          - "8000:8000" # for osmedeus web ui
+          - "8888:8888" # for http server
+          - "2222:22" # for ssh
+        volumes:
+        # - ./osmedeus/config.yaml:/root/.osmedeus/config.yaml
+        # - ./osmedeus/setup:/root/setup
+        # - ./osmedeus/osmedeus-base/workflow:/root/osmedeus-base/workflow
+        - ./osmedeus/workspaces-osmedeus:/root/workspaces-osmedeus # persistance recon data

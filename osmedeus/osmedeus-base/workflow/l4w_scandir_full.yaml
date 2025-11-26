@@ -1,0 +1,22 @@
+name: l4w scanning dir (full scan)
+desc: Scaning dir with custom extension
+type: urls
+validator: url-file
+
+usage: |
+    # Normal
+    osmedeus scan -f l4w_scandir_full -t urls.txt -w target.com
+    # Change the wordlists
+    osmedeus scan -f l4w_scandir_full -t cidr_file.txt -p 'wordlists={{.Data}}/wordlists/content/medium.txt' -w target.com
+
+routines:
+  - modules:
+      - probe
+  - modules:
+      - l4w_dirbscan_full
+  - flow: 'general'
+    modules:
+      - l4w_visualize_screenshot
+  # push final result again
+  - modules:
+      - summary

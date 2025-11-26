@@ -1,0 +1,65 @@
+name: l4w_dirbscan_general (in general flow)
+desc: Run Dirbscan with special paths
+
+report:
+  final:
+    - "{{.Output}}/directory/beautify-{{.Workspace}}.txt"
+    - "{{.Storages}}/paths/{{.Workspace}}/paths-{{.Workspace}}.txt"
+    - "{{.Storages}}/paths/{{.Workspace}}/beautify-{{.Workspace}}.csv"
+
+params:
+  - httpFile: "{{.Output}}/probing/http-{{.Workspace}}.txt"
+  - httpFile_portScan: "{{.Output}}/portscan/{{.Workspace}}-http.txt"
+  - wordlists: "{{.Data}}/wordlists/content/l4w_general.final.txt" # 8k lines
+  - ext: ""
+  - maxtime: "600" # 10 minutes / target
+  - lines: "20"
+  - ffThreads: '20' # threads for single site
+  - dirbThreads: '20'
+  - dlimit: '50000'
+  - recursion: '0'
+  - commitLength: '500'
+  - chan: '#mics'
+
+pre_run:
+  - CreateFolder("{{.Storages}}/paths/{{.Workspace}}")
+  - CreateFolder("{{.Output}}/directory")
+
+steps:
+  # check wildcard before brute force dns. We don't want tons of garbage here
+  - conditions:
+      - "FileLength('{{.httpFile}}') > {{.dlimit}}"
+    scripts:
+      - ErrPrintf("Filter", "Got input file greater than {{.dlimit}} line")
+      - Exit(1)
+
+  - required:
+      - "{{.Binaries}}/ffuf"
+      - "{{.httpFile}}"
+    source: "{{.httpFile}}"
+    threads: '{{.dirbThreads}}'
+    commands:
+      - "{{.Binaries}}/ffuf -t {{.ffThreads}} -recursion-depth {{.recursion}} -maxtime {{.maxtime}} -e '{{.ext}}' -timeout 15 -mc all -ac -s -fc '429,404,400' -of json -o {{.Output}}/directory/raw-[[._id_]].json -u '[[.line]]/FUZZ' -w {{.wordlists}}:FUZZ"
+  
+  # l4w custom: by port scanning, we may discover some new http server. let's fuzz it too.
+  - required:
+      - "{{.Binaries}}/ffuf"
+      - "{{.httpFile_portScan}}"
+    source: "{{.httpFile_portScan}}"
+    threads: '{{.dirbThreads}}'
+    commands:
+      - "{{.Binaries}}/ffuf -t {{.ffThreads}} -recursion-depth {{.recursion}} -maxtime {{.maxtime}} -e '{{.ext}}' -timeout 15 -mc all -ac -s -fc '429,404,400' -of json -o {{.Output}}/directory/raw-[[._id_]]-httpFile_portScan.json -u '[[.line]]/FUZZ' -w {{.wordlists}}:FUZZ"
+
+  - scripts:
+      - ExecCmd("cat {{.Output}}/directory/raw-*.json | jq -r '.results[] | [.url, (.status | tostring), (.length | tostring), (.words | tostring), (.lines | tostring), null, .redirectlocation] | join(\",\")' > {{.Output}}/directory/beautify-nofilter-{{.Workspace}}.csv")
+      # don't remove raw ffuf results
+      # - ExecCmd("rm -rf {{.Output}}/directory/raw-*.json")
+      - ExecCmd("cat {{.Output}}/directory/beautify-nofilter-{{.Workspace}}.csv | {{.Binaries}}/csvtk cut -f 1,2,3,4,5,7 -I | {{.Binaries}}/csvtk pretty -I -s ' | ' -W 75 > {{.Output}}/directory/beautify-{{.Workspace}}.txt")
+      # combine paths in Storages (if have)
+      - ExecCmd("cat {{.Storages}}/paths/{{.Workspace}}/paths-{{.Workspace}}.csv | {{.Binaries}}/csvtk cut -f 1,2,3,4,5,7 -I | {{.Binaries}}/csvtk uniq -I | {{.Binaries}}/csvtk pretty -I -s ' | ' -W 75 > {{.Storages}}/paths/{{.Workspace}}/beautify-{{.Workspace}}.txt")
+      - TeleMessByFile("#dirb", "{{.Output}}/directory/beautify-{{.Workspace}}.txt")
+      - Cat("{{.Output}}/directory/beautify-{{.Workspace}}.txt")
+
+post_run:
+  - TotalDirb("{{.Output}}/directory/beautify-{{.Workspace}}.txt")
+  - PushFolder("{{.Storages}}/paths/")

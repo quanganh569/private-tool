@@ -1,0 +1,19 @@
+name: bo8_sqlmap
+desc: Performing linkfinding (kanata, waybackurls) on URLs and run SQLMap
+type: urls
+
+usage: |
+    # Normal
+    osmedeus scan -f bo8_sqlmap -t urls.txt -p 'sqlmapScope=target.com' -w target.com
+    # Authentication crawl -> sqlmap
+    osmedeus scan -f bo8_sqlmap -t urls.txt -p 'sqlmapScope=target.com' -w target.com -p 'authHeader=cookies.txt'
+
+routines:
+    - modules:
+        - probe
+    - modules:
+        - bo8_spider
+    - modules:
+        - bo8_archive
+    - modules:
+        - bo8_sqlmap
